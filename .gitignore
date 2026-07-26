@@ -1,0 +1,6 @@
+venv/
+*.pyc
+.pytest_cache/
+allure-results/
+allure-report/
+**/node_modules/

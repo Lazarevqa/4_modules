@@ -1,0 +1,53 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-diplom
+    ports:
+      - "3307:3306"   # <-- изменено
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: pass
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gate-simulator:
+    image: node:14-alpine
+    container_name: gate-simulator
+    working_dir: /app
+    volumes:
+      - ./gate-simulator:/app
+    command: sh -c "npm install && npm start"
+    ports:
+      - "9999:9999"
+
+  aqa-shop:
+    image: eclipse-temurin:11-jre
+    container_name: aqa-shop
+    working_dir: /app
+    volumes:
+      - ./aqa-shop.jar:/app/aqa-shop.jar
+      - ./application.properties:/app/application.properties
+    command: java -jar aqa-shop.jar
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      gate-simulator:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/app?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: pass
+      SPRING_CREDIT_GATE_URL: http://gate-simulator:9999/credit
+      SPRING_PAYMENT_GATE_URL: http://gate-simulator:9999/payment
+
+volumes:
+  mysql_data:
