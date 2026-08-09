@@ -1,7 +1,5 @@
 import pytest
 import allure
-import time
-import requests
 from data.test_data import VALID_CARD, DECLINED_CARD, INVALID_CARDS
 
 @allure.epic("Оплата тура")
@@ -12,28 +10,52 @@ class TestCredit:
     @allure.title("Успешное оформление кредита с картой APPROVED")
     def test_successful_credit(self, main_page, payment_form, db_helper):
         main_page.click_credit()
-        time.sleep(1)
-
         payment_form.fill_form(VALID_CARD)
-
-        # Отладка: проверяем значения полей
-        print("Номер карты:", payment_form.driver.find_element(*payment_form.CARD_NUMBER).get_attribute('value'))
-        print("Месяц:", payment_form.driver.find_element(*payment_form.MONTH).get_attribute('value'))
-        print("Год:", payment_form.driver.find_element(*payment_form.YEAR).get_attribute('value'))
-        print("Владелец:", payment_form.driver.find_element(*payment_form.OWNER).get_attribute('value'))
-        print("CVV:", payment_form.driver.find_element(*payment_form.CVV).get_attribute('value'))
-
-        # Отправка формы
         payment_form.submit()
-        time.sleep(2)  # даём время на обработку
 
-        # ПРЯМАЯ ПРОВЕРКА ЭМУЛЯТОРА (для отладки)
-        try:
-            resp = requests.post('http://localhost:9999/credit', json={'number': '4444 4444 4444 4441'})
-            print("Эмулятор ответил:", resp.json())
-        except Exception as e:
-            print("Не удалось связаться с эмулятором:", e)
+        # UI - проверяем, что в тексте есть "одобр" или "успеш" (регистронезависимо)
+        success_text = payment_form.get_success_text()
+        assert "одобр" in success_text.lower() or "успеш" in success_text.lower(), \
+            f"Сообщение об успехе не найдено, получено: {success_text}"
 
-        # Проверяем БД
-        # Проверяем, что эмулятор подтвердил оплату (БД не сохраняет из-за бага приложения)
-        assert resp.json()['status'] == "APPROVED", "Эмулятор вернул не APPROVED"
+        # БД
+        status = db_helper.get_last_payment_status('credit')
+        assert status == "APPROVED", f"Статус в БД: {status}, ожидался APPROVED"
+
+    @allure.story("Негативный сценарий")
+    @allure.title("Отказ при оформлении кредита с картой DECLINED")
+    def test_declined_credit(self, main_page, payment_form, db_helper):
+        main_page.click_credit()
+        payment_form.fill_form(DECLINED_CARD)
+        payment_form.submit()
+
+        error_text = payment_form.get_error_text()
+        assert "Ошибка" in error_text or "отказ" in error_text.lower(), \
+            f"Сообщение об ошибке не найдено, получено: {error_text}"
+
+        status = db_helper.get_last_payment_status('credit')
+        assert status == "DECLINED", f"Статус в БД: {status}, ожидался DECLINED"
+
+    @allure.story("Валидация полей")
+    @allure.title("Проверка невалидных данных при оформлении кредита")
+    @pytest.mark.parametrize("invalid_card", INVALID_CARDS, ids=[
+        "короткий номер",
+        "буквы в номере",
+        "неверный месяц",
+        "просроченный год",
+        "пустой владелец",
+        "короткий CVV"
+    ])
+    def test_invalid_credit_data(self, main_page, payment_form, db_helper, invalid_card):
+        initial_count = db_helper.get_credit_count()
+
+        main_page.click_credit()
+        payment_form.fill_form(invalid_card)
+        payment_form.submit()
+
+        error_text = payment_form.get_error_text()
+        assert error_text, "Сообщение об ошибке не появилось"
+
+        new_count = db_helper.get_credit_count()
+        assert new_count == initial_count, \
+            f"Количество записей изменилось: было {initial_count}, стало {new_count}"

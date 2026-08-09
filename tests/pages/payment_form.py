@@ -9,8 +9,9 @@ class PaymentForm(BasePage):
     OWNER = (By.XPATH, "//span[text()='Владелец']/following-sibling::span//input")
     CVV = (By.XPATH, "//span[text()='CVC/CVV']/following-sibling::span//input")
 
-    SUCCESS_MESSAGE = (By.XPATH, "//*[contains(text(), 'Успешно') or contains(text(), 'Approved')]")
-    ERROR_MESSAGE = (By.XPATH, "//*[contains(text(), 'Ошибка') or contains(text(), 'Declined')]")
+    SUCCESS_MESSAGE = (By.XPATH, "//*[contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'одобр') or contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'успешн')]")
+
+    ERROR_MESSAGE = (By.XPATH, "//*[contains(@class, 'notification') or contains(@class, 'alert') or contains(@class, 'error') or contains(@class, 'message') or contains(@class, 'input__sub')]")
 
     def fill_form(self, card_data):
         self.wait.until(EC.visibility_of_element_located(self.CARD_NUMBER))
@@ -21,12 +22,10 @@ class PaymentForm(BasePage):
         self.fill(self.CVV, card_data['cvv'])
 
     def submit(self):
-        # Находим форму по наличию поля с номером карты
-        form = self.driver.find_element(By.XPATH, "//form[.//input[contains(@placeholder, '0000') or contains(@placeholder, 'Номер')]]")
-        # Меняем action на /credit
-        self.driver.execute_script("arguments[0].action = '/credit';", form)
-        # Отправляем форму
-        self.driver.execute_script("arguments[0].submit();", form)
+        button = self.wait.until(
+            EC.element_to_be_clickable((By.XPATH, "//button[contains(., 'Продолжить')]"))
+        )
+        button.click()
 
     def get_success_text(self):
         return self.wait.until(EC.visibility_of_element_located(self.SUCCESS_MESSAGE)).text
