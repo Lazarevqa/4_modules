@@ -3,15 +3,15 @@ from selenium.webdriver.support import expected_conditions as EC
 from .base_page import BasePage
 
 class PaymentForm(BasePage):
-    CARD_NUMBER = (By.XPATH, "//span[text()='Номер карты']/following-sibling::span//input")
-    MONTH = (By.XPATH, "//span[text()='Месяц']/following-sibling::span//input")
-    YEAR = (By.XPATH, "//span[text()='Год']/following-sibling::span//input")
-    OWNER = (By.XPATH, "//span[text()='Владелец']/following-sibling::span//input")
-    CVV = (By.XPATH, "//span[text()='CVC/CVV']/following-sibling::span//input")
+    CARD_NUMBER = (By.XPATH, '//span[text()="Номер карты"]/following-sibling::span//input')
+    MONTH = (By.XPATH, '//span[text()="Месяц"]/following-sibling::span//input')
+    YEAR = (By.XPATH, '//span[text()="Год"]/following-sibling::span//input')
+    OWNER = (By.XPATH, '//span[text()="Владелец"]/following-sibling::span//input')
+    CVV = (By.XPATH, '//span[text()="CVC/CVV"]/following-sibling::span//input')
 
-    SUCCESS_MESSAGE = (By.XPATH, "//*[contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'одобр') or contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'успешн')]")
+    SUCCESS_MESSAGE = (By.XPATH, '//*[contains(translate(text(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "одобр") or contains(translate(text(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"), "успешн")]')
 
-    ERROR_MESSAGE = (By.XPATH, "//*[contains(@class, 'notification') or contains(@class, 'alert') or contains(@class, 'error') or contains(@class, 'message') or contains(@class, 'input__sub')]")
+    ERROR_MESSAGE = (By.XPATH, '//*[contains(@class, "notification") or contains(@class, "alert") or contains(@class, "error") or contains(@class, "message") or contains(@class, "input__sub")]')
 
     def fill_form(self, card_data):
         self.wait.until(EC.visibility_of_element_located(self.CARD_NUMBER))
@@ -23,7 +23,7 @@ class PaymentForm(BasePage):
 
     def submit(self):
         button = self.wait.until(
-            EC.element_to_be_clickable((By.XPATH, "//button[contains(., 'Продолжить')]"))
+            EC.element_to_be_clickable((By.XPATH, '//button[contains(., "Продолжить")]'))
         )
         button.click()
 

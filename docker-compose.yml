@@ -1,53 +1,69 @@
+version: '3.8'
+
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8
     container_name: mysql-diplom
     ports:
-      - "3307:3306"   # <-- изменено
+      - '3307:3306'
     environment:
-      MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: app
       MYSQL_USER: app
       MYSQL_PASSWORD: pass
+      MYSQL_ROOT_PASSWORD: rootpass
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-u', 'app', '-ppass']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:13
+    container_name: postgres-diplom
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app']
       interval: 10s
       timeout: 5s
       retries: 5
 
   gate-simulator:
-    image: node:14-alpine
+    image: node:14
     container_name: gate-simulator
+    ports:
+      - '9999:9999'
     working_dir: /app
     volumes:
       - ./gate-simulator:/app
-    command: sh -c "npm install && npm start"
-    ports:
-      - "9999:9999"
+    command: sh -c "npm start"
+    depends_on:
+      - mysql
+      - postgres
 
   aqa-shop:
-    image: eclipse-temurin:11-jre
+    image: openjdk:11-jre-slim
     container_name: aqa-shop
+    ports:
+      - '8080:8080'
     working_dir: /app
     volumes:
       - ./aqa-shop.jar:/app/aqa-shop.jar
       - ./application.properties:/app/application.properties
     command: java -jar aqa-shop.jar
-    ports:
-      - "8080:8080"
     depends_on:
-      mysql:
-        condition: service_healthy
-      gate-simulator:
-        condition: service_started
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/app?useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: app
-      SPRING_DATASOURCE_PASSWORD: pass
-      SPRING_CREDIT_GATE_URL: http://gate-simulator:9999/credit
-      SPRING_PAYMENT_GATE_URL: http://gate-simulator:9999/payment
+      - mysql
+      - postgres
+      - gate-simulator
 
 volumes:
   mysql_data:
+  postgres_data:

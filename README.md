@@ -9,6 +9,13 @@
 3. Ждем запуска всех контейнеров
 4. Открываем в браузере `http://localhost:8080`
 
+## Запуск с PostgreSQL
+1. В файле `docker-compose.yml` меняем сервис `mysql` на `postgres`
+2. Обновляем переменные окружения:
+   SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/app
+   SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+3. Запускаем: `docker-compose up -d`
+
 ## Установка и запуск автотестов
 1. Создаем виртуальное окружение:  
    `python -m venv venv`
